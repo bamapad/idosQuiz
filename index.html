@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>idOS Quiz Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 50%, #6ee7b7 100%);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: radial-gradient(circle at 50% 50%, rgba(0,0,0,0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(16, 185, 129, 0.3);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            padding: 24px;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .title {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #1f2937;
+        }
+
+        .score-badge {
+            background: #059669;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+
+        .progress-section {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .question-counter {
+            font-size: 1.125rem;
+            font-weight: 500;
+            color: #374151;
+            white-space: nowrap;
+        }
+
+        .progress-bar-container {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            height: 12px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #059669, #10b981);
+            border-radius: 12px;
+            transition: width 0.5s ease;
+        }
+
+        .quiz-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 48px 32px;
+        }
+
+        .quiz-card-container {
+            position: relative;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .glow-overlay {
+            position: absolute;
+            inset: -16px;
+            background: linear-gradient(45deg, rgba(16, 185, 129, 0.3), rgba(5, 150, 105, 0.4), rgba(4, 120, 87, 0.3));
+            border-radius: 24px;
+            filter: blur(8px);
+        }
+
+        .border-overlay {
+            position: absolute;
+            inset: -8px;
+            border: 2px solid rgba(16, 185, 129, 0.6);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -3px rgba(16, 185, 129, 0.2);
+        }
+
+        .quiz-card {
+            position: relative;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(5, 150, 105, 0.3);
+            border-radius: 12px;
+            padding: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        .question {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #1f2937;
+            line-height: 1.6;
+            margin-bottom: 32px;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .option-button {
+            width: 100%;
+            padding: 24px;
+            text-align: left;
+            font-size: 1.125rem;
+            font-weight: 500;
+            border: 2px solid #d1d5db;
+            border-radius: 12px;
+            background: white;
+            color: #374151;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .option-button:hover:not(:disabled) {
+            transform: scale(1.02);
+            background: #ecfdf5;
+            border-color: #10b981;
+        }
+
+        .option-button:active {
+            transform: scale(0.98);
+        }
+
+        .option-button.selected {
+            background: #d1fae5;
+            border-color: #059669;
+            color: #065f46;
+            box-shadow: 0 10px 25px -3px rgba(5, 150, 105, 0.2);
+        }
+
+        .option-button.correct {
+            background: #dcfce7;
+            border-color: #16a34a;
+            color: #15803d;
+            box-shadow: 0 10px 25px -3px rgba(34, 197, 94, 0.2);
+        }
+
+        .option-button.incorrect {
+            background: #fef2f2;
+            border-color: #dc2626;
+            color: #991b1b;
+            box-shadow: 0 10px 25px -3px rgba(239, 68, 68, 0.2);
+        }
+
+        .option-button.disabled {
+            background: #f9fafb;
+            border-color: #d1d5db;
+            color: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .option-button:disabled {
+            cursor: not-allowed;
+        }
+
+        .option-icon {
+            width: 24px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+        .feedback {
+            text-align: center;
+            margin-top: 32px;
+        }
+
+        .feedback-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+
+        .feedback-badge.correct {
+            background: #dcfce7;
+            color: #15803d;
+            border: 2px solid #86efac;
+        }
+
+        .feedback-badge.incorrect {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 2px solid #fca5a5;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: center;
+            margin-top: 48px;
+        }
+
+        .nav-button {
+            background: #059669;
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            font-size: 1.25rem;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .nav-button:hover {
+            background: #047857;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .completion-screen {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 32px;
+        }
+
+        .completion-content {
+            text-align: center;
+            max-width: 600px;
+        }
+
+        .trophy-icon {
+            width: 96px;
+            height: 96px;
+            color: #059669;
+            margin: 0 auto 16px;
+        }
+
+        .completion-title {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #1f2937;
+            margin-bottom: 16px;
+        }
+
+        .completion-score {
+            font-size: 1.5rem;
+            color: #374151;
+            margin-bottom: 24px;
+        }
+
+        .score-highlight {
+            font-weight: bold;
+            color: #059669;
+        }
+
+        .completion-progress {
+            margin-bottom: 32px;
+        }
+
+        .completion-message {
+            font-size: 1.125rem;
+            color: #6b7280;
+            margin-top: 8px;
+        }
+
+        .restart-button {
+            background: #059669;
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            font-size: 1.25rem;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .restart-button:hover {
+            background: #047857;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 16px;
+            }
+            
+            .title {
+                font-size: 1.5rem;
+            }
+            
+            .quiz-content {
+                padding: 24px 16px;
+            }
+            
+            .quiz-card {
+                padding: 24px;
+            }
+            
+            .question {
+                font-size: 1.25rem;
+            }
+            
+            .option-button {
+                padding: 16px;
+                font-size: 1rem;
+            }
+            
+            .completion-title {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="quiz-app"></div>
+    </div>
+
+    <script>
+        // Quiz data
+        const quizData = [
+            {
+                id: 1,
+                question: "What is idOS?",
+                options: [
+                    "A blockchain gaming platform",
+                    "An infrastructure solution for stablecoin apps that enables users to own and manage their digital identity on-chain",
+                    "A social media app for crypto traders",
+                    "A hardware wallet for secure storage"
+                ],
+                correctAnswer: 1
+            },
+            {
+                id: 2,
+                question: "What is the purpose of the idOS App?",
+                options: [
+                    "To trade cryptocurrencies directly",
+                    "To allow users to create idOS Profiles, manage access to their data, complete quests, and interact with new features and events, emphasizing user control over digital identity",
+                    "To mine stablecoins",
+                    "To host virtual reality meetings"
+                ],
+                correctAnswer: 1
+            },
+            {
+                id: 3,
+                question: "What are the key features of the idOS App?",
+                options: [
+                    "Streaming movies and music",
+                    "Creating and managing idOS Profiles as personal digital vaults for encrypted credentials, completing quests to earn points, viewing positions on a Leaderboard, supporting multiple wallets, identity verification via video liveness checks, and adding Verifiable Credentials that prove uniqueness without sharing biometric data",
+                    "Email management and calendar syncing",
+                    "Photo editing tools"
+                ],
+                correctAnswer: 1
+            },
+            {
+                id: 4,
+                question: "How do you create an idOS Profile?",
+                options: [
+                    "By uploading a passport scan",
+                    "Connect a supported wallet, generate a private key (recommended using the MPC solution with PartisiaBlockchain via wallet signature), complete a video liveness check for identity verification, and add a Verifiable Credential",
+                    "By solving a CAPTCHA puzzle",
+                    "By linking a social media account"
+                ],
+                correctAnswer: 1
+            },
+            {
+                id: 5,
+                question: "Which wallets are supported by the idOS App?",
+                options: [
+                    "Only Bitcoin wallets",
+                    "The app currently supports EVM wallets, with upcoming support for NEAR and XRPL wallets; users can add multiple wallets and designate a primary one",
+                    "Fiat currency bank accounts",
+                    "NFC-enabled smart cards"
+                ],
+                correctAnswer: 1
+            },
+            {
+                id: 6,
+                question: "What are quests and points in the idOS App?",
+                options: [
+                    "Gaming mini-games for NFTs",
+                    "Quests allow users to earn points categorized as Quest Points, Social Points (calculated by Wallchain based on idOS Mindshare), and Contribution Points; these points build social reputation and have no monetary value",
+                    "Daily login rewards for tokens",
+                    "Puzzle challenges for discounts"
+                ],
+                correctAnswer: 1
+            },
+            {
+                id: 7,
+                question: "How does the Leaderboard work?",
+                options: [
+                    "Ranks users by wallet balance",
+                    "The Leaderboard ranks users based on total points; in epoch 1 (ending October 24), it considers Quest Points and Social Points, with Contribution Points added in epoch 2",
+                    "Based on referral counts",
+                    "By transaction volume"
+                ],
+                correctAnswer: 1
+            },
+            {
+                id: 8,
+                question: "How is identity verification handled for privacy?",
+                options: [
+                    "By storing full biometric data on-chain",
+                    "Verification uses a video liveness check where biometric data is processed in secured enclaves and not stored; it generates a unique FaceSignUserID via idOS FaceSign, allowing Verifiable Credentials to prove uniqueness without revealing identifiable information",
+                    "Through email confirmation only",
+                    "Via third-party KYC services"
+                ],
+                correctAnswer: 1
+            },
+            {
+                id: 9,
+                question: "What partnerships support the idOS App?",
+                options: [
+                    "With major banks for fiat integration",
+                    "The app partners with PartisiaBlockchain for the MPC solution in key creation and with Wallchain for calculating Social Points based on idOS Mindshare",
+                    "With gaming studios for AR features",
+                    "With e-commerce platforms for shopping"
+                ],
+                correctAnswer: 1
+            },
+            {
+                id: 10,
+                question: "What are the future plans for the idOS project?",
+                options: [
+                    "Launching a metaverse world",
+                    "Upcoming plans include announcements for stablecoin app integrations, additional app functionalities, the launch of Social Points later in epoch 1, and details on contribution events for epoch 2",
+                    "Expanding to physical hardware",
+                    "Focusing solely on mobile games"
+                ],
+                correctAnswer: 1
+            }
+        ];
+
+        // Quiz state
+        let currentQuestion = 0;
+        let score = 0;
+        let selectedAnswer = null;
+        let showResult = false;
+        let canAnswer = true;
+        let quizCompleted = false;
+        let userAnswers = [];
+
+        // DOM elements
+        const app = document.getElementById('quiz-app');
+
+        // SVG Icons
+        const checkIcon = `<svg class="option-icon" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>`;
+        
+        const xIcon = `<svg class="option-icon" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>`;
+        
+        const trophyIcon = `<svg class="trophy-icon" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 2L3 7v11a1 1 0 001 1h12a1 1 0 001-1V7l-7-5zM9 9a1 1 0 012 0v4a1 1 0 11-2 0V9z" clip-rule="evenodd"></path></svg>`;
+        
+        const arrowRightIcon = `<svg width="24" height="24" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10.293 5.293a1 1 0 011.414 0l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414-1.414L12.586 11H5a1 1 0 110-2h7.586l-2.293-2.293a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>`;
+        
+        const restartIcon = `<svg width="24" height="24" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"></path></svg>`;
+
+        // Functions
+        function handleAnswerSelect(answerIndex) {
+            if (!canAnswer) return;
+            
+            selectedAnswer = answerIndex;
+            showResult = true;
+            canAnswer = false;
+            
+            const isCorrect = answerIndex === quizData[currentQuestion].correctAnswer;
+            
+            // Update user answers
+            const newAnswer = {
+                questionId: quizData[currentQuestion].id,
+                selectedAnswer: answerIndex,
+                isCorrect
+            };
+            
+            const existingIndex = userAnswers.findIndex(a => a.questionId === newAnswer.questionId);
+            if (existingIndex >= 0) {
+                userAnswers[existingIndex] = newAnswer;
+            } else {
+                userAnswers.push(newAnswer);
+            }
+            
+            if (isCorrect) {
+                const existingAnswer = userAnswers.find(a => a.questionId === quizData[currentQuestion].id && a.isCorrect);
+                if (!existingAnswer || userAnswers.filter(a => a.questionId === quizData[currentQuestion].id && a.isCorrect).length === 1) {
+                    score++;
+                }
+                
+                setTimeout(() => {
+                    if (currentQuestion < quizData.length - 1) {
+                        nextQuestion();
+                    } else {
+                        quizCompleted = true;
+                        render();
+                    }
+                }, 2000);
+            } else {
+                setTimeout(() => {
+                    selectedAnswer = null;
+                    showResult = false;
+                    canAnswer = true;
+                    render();
+                }, 2000);
+            }
+            
+            render();
+        }
+
+        function nextQuestion() {
+            if (currentQuestion < quizData.length - 1) {
+                currentQuestion++;
+                selectedAnswer = null;
+                showResult = false;
+                canAnswer = true;
+                render();
+            }
+        }
+
+        function restartQuiz() {
+            currentQuestion = 0;
+            selectedAnswer = null;
+            showResult = false;
+            score = 0;
+            canAnswer = true;
+            quizCompleted = false;
+            userAnswers = [];
+            render();
+        }
+
+        function getScoreMessage(score, total) {
+            const percentage = score / total;
+            if (percentage === 1) return 'Perfect Score! 🎉';
+            if (percentage >= 0.8) return 'Excellent! 👏';
+            if (percentage >= 0.6) return 'Good job! 👍';
+            return 'Keep learning! 📚';
+        }
+
+        function renderCompletionScreen() {
+            const progressPercentage = (score / quizData.length) * 100;
+            
+            return `
+                <div class="completion-screen">
+                    <div class="completion-content">
+                        <div>
+                            ${trophyIcon}
+                            <h1 class="completion-title">Quiz Completed!</h1>
+                            <p class="completion-score">
+                                Your Score: <span class="score-highlight">${score}</span> out of ${quizData.length}
+                            </p>
+                            <div class="completion-progress">
+                                <div class="progress-bar-container">
+                                    <div class="progress-bar" style="width: ${progressPercentage}%"></div>
+                                </div>
+                                <p class="completion-message">
+                                    ${getScoreMessage(score, quizData.length)}
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <button class="restart-button" onclick="restartQuiz()">
+                            ${restartIcon}
+                            Take Quiz Again
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderQuizScreen() {
+            const question = quizData[currentQuestion];
+            const progressPercentage = ((currentQuestion + 1) / quizData.length) * 100;
+            
+            let optionsHtml = '';
+            question.options.forEach((option, index) => {
+                const isSelected = selectedAnswer === index;
+                const isCorrect = index === question.correctAnswer;
+                
+                let buttonClass = 'option-button';
+                let iconHtml = '';
+                
+                if (showResult) {
+                    if (isCorrect) {
+                        buttonClass += ' correct';
+                        iconHtml = checkIcon;
+                    } else if (isSelected && !isCorrect) {
+                        buttonClass += ' incorrect';
+                        iconHtml = xIcon;
+                    } else {
+                        buttonClass += ' disabled';
+                    }
+                } else if (isSelected) {
+                    buttonClass += ' selected';
+                }
+                
+                optionsHtml += `
+                    <button 
+                        class="${buttonClass}"
+                        onclick="handleAnswerSelect(${index})"
+                        ${!canAnswer ? 'disabled' : ''}
+                    >
+                        <span>${option}</span>
+                        ${iconHtml}
+                    </button>
+                `;
+            });
+            
+            const feedbackHtml = showResult ? `
+                <div class="feedback">
+                    <div class="feedback-badge ${selectedAnswer === question.correctAnswer ? 'correct' : 'incorrect'}">
+                        ${selectedAnswer === question.correctAnswer ? checkIcon : xIcon}
+                        ${selectedAnswer === question.correctAnswer ? 'Correct!' : 'Try Again in 2 seconds...'}
+                    </div>
+                </div>
+            ` : '';
+            
+            const navigationHtml = (showResult && selectedAnswer === question.correctAnswer && currentQuestion < quizData.length - 1) ? `
+                <div class="navigation">
+                    <button class="nav-button" onclick="nextQuestion()">
+                        Next Question
+                        ${arrowRightIcon}
+                    </button>
+                </div>
+            ` : '';
+            
+            return `
+                <div class="header">
+                    <div class="header-content">
+                        <div class="header-top">
+                            <h1 class="title">idOS Quiz Platform</h1>
+                            <div class="score-badge">
+                                Score: ${score}/${quizData.length}
+                            </div>
+                        </div>
+                        
+                        <div class="progress-section">
+                            <span class="question-counter">
+                                Question ${currentQuestion + 1} of ${quizData.length}
+                            </span>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar" style="width: ${progressPercentage}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="quiz-content">
+                    <div class="quiz-card-container">
+                        <div class="glow-overlay"></div>
+                        <div class="border-overlay"></div>
+                        
+                        <div class="quiz-card">
+                            <div class="question">
+                                ${question.question}
+                            </div>
+                            
+                            <div class="options">
+                                ${optionsHtml}
+                            </div>
+                            
+                            ${feedbackHtml}
+                        </div>
+                    </div>
+                    
+                    ${navigationHtml}
+                </div>
+            `;
+        }
+
+        function render() {
+            if (quizCompleted) {
+                app.innerHTML = renderCompletionScreen();
+            } else {
+                app.innerHTML = renderQuizScreen();
+            }
+        }
+
+        // Initialize the app
+        render();
+    </script>
+</body>
+</html>
